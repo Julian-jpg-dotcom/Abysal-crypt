@@ -1,0 +1,220 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('photoURL' in data) || data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUpgradesMap(upgrades) {
+      return upgrades is map
+        && upgrades.keys().hasAll([
+          'maxHpLevel',
+          'speedLevel',
+          'meleeDamageLevel',
+          'meleeRangeLevel',
+          'gunDamageLevel',
+          'reloadSpeedLevel',
+          'ammoCapLevel',
+          'magnetRangeLevel'
+        ])
+        && upgrades.keys().hasOnly([
+          'maxHpLevel',
+          'speedLevel',
+          'meleeDamageLevel',
+          'meleeRangeLevel',
+          'gunDamageLevel',
+          'reloadSpeedLevel',
+          'ammoCapLevel',
+          'magnetRangeLevel'
+        ])
+        && upgrades.maxHpLevel is int && upgrades.maxHpLevel >= 0 && upgrades.maxHpLevel <= 50
+        && upgrades.speedLevel is int && upgrades.speedLevel >= 0 && upgrades.speedLevel <= 50
+        && upgrades.meleeDamageLevel is int && upgrades.meleeDamageLevel >= 0 && upgrades.meleeDamageLevel <= 50
+        && upgrades.meleeRangeLevel is int && upgrades.meleeRangeLevel >= 0 && upgrades.meleeRangeLevel <= 50
+        && upgrades.gunDamageLevel is int && upgrades.gunDamageLevel >= 0 && upgrades.gunDamageLevel <= 50
+        && upgrades.reloadSpeedLevel is int && upgrades.reloadSpeedLevel >= 0 && upgrades.reloadSpeedLevel <= 50
+        && upgrades.ammoCapLevel is int && upgrades.ammoCapLevel >= 0 && upgrades.ammoCapLevel <= 50
+        && upgrades.magnetRangeLevel is int && upgrades.magnetRangeLevel >= 0 && upgrades.magnetRangeLevel <= 50;
+    }
+
+    function isValidPlayerSave(data) {
+      return data.keys().hasAll([
+          'uid',
+          'coins',
+          'highestFloor',
+          'totalKills',
+          'unlockedSkins',
+          'activeSkinId',
+          'activeWeaponId',
+          'unlockedWeapons',
+          'upgrades',
+          'soundEnabled',
+          'autoAttackEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'heroName',
+          'difficulty',
+          'coins',
+          'highestFloor',
+          'totalKills',
+          'unlockedSkins',
+          'activeSkinId',
+          'activeWeaponId',
+          'unlockedWeapons',
+          'upgrades',
+          'soundEnabled',
+          'autoAttackEnabled',
+          'controlPositions',
+          'savedRun',
+          'redeemedCodes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && (!('heroName' in data) || data.heroName == null || (data.heroName is string && data.heroName.size() >= 1 && data.heroName.size() <= 24))
+        && (!('difficulty' in data) || data.difficulty == null || data.difficulty in ['easy', 'normal', 'hard'])
+        && data.coins is int && data.coins >= 0 && data.coins <= 10000000
+        && data.highestFloor is int && data.highestFloor >= 1 && data.highestFloor <= 1000
+        && data.totalKills is int && data.totalKills >= 0 && data.totalKills <= 10000000
+        && data.unlockedSkins is list && data.unlockedSkins.size() >= 1 && data.unlockedSkins.size() <= 10 && data.unlockedSkins[0] is string
+        && data.activeSkinId is string && data.activeSkinId.size() >= 1 && data.activeSkinId.size() <= 64
+        && data.activeWeaponId in ['sword', 'revolver', 'shotgun', 'plasma', 'launcher']
+        && data.unlockedWeapons is list && data.unlockedWeapons.size() >= 1 && data.unlockedWeapons.size() <= 10 && data.unlockedWeapons[0] is string
+        && isValidUpgradesMap(data.upgrades)
+        && data.soundEnabled is bool
+        && data.autoAttackEnabled is bool
+        && (!('controlPositions' in data) || data.controlPositions == null || (
+          data.controlPositions is map
+          && data.controlPositions.keys().size() <= 12
+          && (!('scale' in data.controlPositions) || (data.controlPositions.scale is number && data.controlPositions.scale >= 0.5 && data.controlPositions.scale <= 1.6))
+          && (!('opacity' in data.controlPositions) || (data.controlPositions.opacity is number && data.controlPositions.opacity >= 0.1 && data.controlPositions.opacity <= 1.0))
+        ))
+        && (!('savedRun' in data) || data.savedRun == null || (data.savedRun is map && data.savedRun.keys().size() <= 32))
+        && (!('redeemedCodes' in data) || data.redeemedCodes == null || (data.redeemedCodes is list && data.redeemedCodes.size() <= 20 && (data.redeemedCodes.size() == 0 || (data.redeemedCodes[0] is string && data.redeemedCodes[0].size() <= 32))))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private User Profile (PII Isolation)
+    match /users/{userId}/private/{docId} {
+      allow get: if isValidId(userId) && isValidId(docId) && docId == 'profile' && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isValidId(docId)
+        && docId == 'profile'
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidId(docId)
+        && docId == 'profile'
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // Player Cloud Save Data
+    match /users/{userId}/saves/{saveId} {
+      allow get: if isValidId(userId) && isValidId(saveId) && saveId == 'main' && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isValidId(saveId)
+        && saveId == 'main'
+        && isOwner(userId)
+        && isValidPlayerSave(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidId(saveId)
+        && saveId == 'main'
+        && isOwner(userId)
+        && isValidPlayerSave(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroName',
+          'difficulty',
+          'coins',
+          'highestFloor',
+          'totalKills',
+          'unlockedSkins',
+          'activeSkinId',
+          'activeWeaponId',
+          'unlockedWeapons',
+          'upgrades',
+          'soundEnabled',
+          'autoAttackEnabled',
+          'controlPositions',
+          'savedRun',
+          'redeemedCodes',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

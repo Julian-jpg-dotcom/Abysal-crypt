@@ -1,0 +1,6 @@
+{
+  "name": "Abyssal Crypt - Pixel Roguelike",
+  "description": "Juego de mazmorras estilo Binding of Isaac con pixel art, combate de espada y armas de fuego, oleadas, jefes, tienda de mejoras y controles de joystick móvil.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

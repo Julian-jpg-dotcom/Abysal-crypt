@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private Google-authenticated user profile containing PII (email) strictly restricted to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified Google email address of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name from Google account."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional avatar URL from Google account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last login update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "PlayerSaveData": {
+      "title": "PlayerSaveData",
+      "description": "Persistent cloud save data for Abyssal Crypt bound to the authenticated player's UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "heroName": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Custom character name chosen by the player."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "normal", "hard"],
+          "description": "Selected game difficulty mode."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Persistent gold coins available in the shop."
+        },
+        "highestFloor": {
+          "type": "integer",
+          "description": "Highest labyrinth floor reached."
+        },
+        "totalKills": {
+          "type": "integer",
+          "description": "Lifetime enemy kills."
+        },
+        "unlockedSkins": {
+          "type": "array",
+          "description": "IDs of unlocked character skins (max 10)."
+        },
+        "activeSkinId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Currently equipped skin ID."
+        },
+        "activeWeaponId": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["sword", "revolver", "shotgun", "plasma", "launcher"],
+          "description": "Currently equipped weapon ID."
+        },
+        "unlockedWeapons": {
+          "type": "array",
+          "description": "IDs of unlocked weapons (max 10)."
+        },
+        "upgrades": {
+          "type": "object",
+          "description": "Permanent stat upgrade levels."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Sound toggle state."
+        },
+        "autoAttackEnabled": {
+          "type": "boolean",
+          "description": "Auto attack preference."
+        },
+        "controlPositions": {
+          "type": "object",
+          "description": "Saved custom virtual control coordinates, scale, and opacity."
+        },
+        "savedRun": {
+          "type": "object",
+          "description": "Exact saved in-progress labyrinth snapshot (floor layout, room index, player coordinates, HP, ammo, coins, keys, potions, shield timer, CC charge, active enemies, loot, hazards, projectiles, and applied upgrades), or null."
+        },
+        "redeemedCodes": {
+          "type": "array",
+          "description": "Promo codes redeemed by the player (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "coins",
+        "highestFloor",
+        "totalKills",
+        "unlockedSkins",
+        "activeSkinId",
+        "activeWeaponId",
+        "unlockedWeapons",
+        "upgrades",
+        "soundEnabled",
+        "autoAttackEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private user identity & PII isolated per user UID (docId = profile)."
+    },
+    "/users/{userId}/saves/{saveId}": {
+      "schema": { "$ref": "#/entities/PlayerSaveData" },
+      "description": "Owner-only cloud save state for Abyssal Crypt (saveId = main)."
+    }
+  }
+}
